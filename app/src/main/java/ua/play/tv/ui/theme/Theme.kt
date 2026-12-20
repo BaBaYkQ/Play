@@ -36,8 +36,8 @@ object UaColors {
 /** ТВ керується пультом, планшет і телефон дотиком. Від цього залежить розмітка. */
 enum class FormFactor(val textScale: Float, val sizeScale: Float) {
     TV(1.25f, 1.25f),
-    TABLET(1.1f, 1.1f),
-    PHONE(1f, 1f),
+    TABLET(0.85f, 0.85f),
+    PHONE(0.9f, 0.9f),
 }
 
 val LocalFormFactor = compositionLocalOf { FormFactor.PHONE }

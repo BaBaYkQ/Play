@@ -50,7 +50,7 @@ import ua.play.tv.ui.theme.LocalFormFactor
 import ua.play.tv.ui.theme.isTv
 
 class HomeViewModel(private val repo: TmdbRepository) : ViewModel() {
-    val categories = listOf(Category.POPULAR, Category.NEW, Category.SERIES, Category.CARTOONS, Category.DRAMAS)
+    val categories = listOf(Category.POPULAR, Category.NEW, Category.SERIES, Category.CARTOONS)
 
     private val _genre = MutableStateFlow<Int?>(null)
     val genre = _genre.asStateFlow()
@@ -103,8 +103,8 @@ fun HomeScreen(
     val pad = if (form.isTv) 32.dp else 16.dp
     val cardWidth = when (form) {
         FormFactor.TV -> 150.dp
-        FormFactor.TABLET -> 140.dp
-        FormFactor.PHONE -> 112.dp
+        FormFactor.TABLET -> 118.dp
+        FormFactor.PHONE -> 104.dp
     }
     val firstCard = remember { FocusRequester() }
     val popularReady = rows[Category.POPULAR] is UiState.Success
@@ -134,7 +134,6 @@ fun HomeScreen(
                         UaChip(name, genre == id) { vm.selectGenre(id) }
                     }
                 }
-                if (!form.isTv) IconTextButton(Icons.Rounded.Settings, null, onClick = onSettings)
             }
         }
         items(vm.categories, key = { it.route }) { category ->

@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +25,6 @@ import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.TheaterComedy
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -86,7 +88,6 @@ enum class TopDest(val id: String, val label: String, val icon: ImageVector, val
     MOVIES("movies", "Фільми", Icons.Rounded.Movie, "list/movies"),
     SERIES("series", "Серіали", Icons.Rounded.Tv, "list/series"),
     CARTOONS("cartoons", "Мультфільми", Icons.Rounded.ChildCare, "list/cartoons"),
-    DRAMAS("dramas", "Драми", Icons.Rounded.TheaterComedy, "list/dramas"),
     LIBRARY("library", "Бібліотека", Icons.Rounded.Bookmarks, "library/bookmarks"),
     SETTINGS("settings", "Налаштування", Icons.Rounded.Settings, Routes.SETTINGS),
 }
@@ -127,7 +128,7 @@ fun UaPlayRoot() {
             }
         }
 
-        Box(Modifier.fillMaxSize().background(UaColors.Bg)) {
+        Box(Modifier.fillMaxSize().background(UaColors.Bg).then(if (showChrome) Modifier.systemBarsPadding() else Modifier)) {
             when (form) {
                 FormFactor.PHONE -> Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) { AppHost(nav, goTop) }
@@ -218,14 +219,15 @@ private fun SideNav(active: String?, expanded: Boolean, onSelect: (String) -> Un
     Column(
         Modifier
             .fillMaxHeight()
-            .width(if (expanded) 250.dp else 92.dp)
+            .width(if (expanded) 250.dp else 76.dp)
             .background(UaColors.Sidebar)
-            .padding(horizontal = if (expanded) 16.dp else 8.dp, vertical = 24.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = if (expanded) 16.dp else 8.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalAlignment = if (expanded) Alignment.Start else Alignment.CenterHorizontally,
     ) {
         Row(
-            Modifier.padding(start = 6.dp, bottom = 20.dp),
+            Modifier.padding(start = 6.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -241,7 +243,6 @@ private fun SideNav(active: String?, expanded: Boolean, onSelect: (String) -> Un
             if (expanded) Text("UA Play", color = UaColors.Text, fontSize = fs(20f), fontWeight = FontWeight.ExtraBold)
         }
         TopDest.entries.forEach { dest ->
-            if (dest == TopDest.SETTINGS) Spacer(Modifier.weight(1f))
             NavItem(dest, selected = dest.id == active, expanded = expanded) { onSelect(dest.route) }
         }
     }
@@ -273,7 +274,7 @@ private fun NavItem(dest: TopDest, selected: Boolean, expanded: Boolean, onClick
                 .padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(dest.icon, null, tint = if (selected) UaColors.Accent else fg, modifier = Modifier.size(24.dp))
+            Icon(dest.icon, null, tint = if (selected) UaColors.Accent else fg, modifier = Modifier.size(22.dp))
             Text(dest.label, color = fg, fontSize = fs(10f), maxLines = 1)
         }
     }
