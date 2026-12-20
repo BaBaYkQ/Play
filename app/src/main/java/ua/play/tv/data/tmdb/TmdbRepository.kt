@@ -108,10 +108,35 @@ class TmdbRepository(private val api: TmdbApi) {
         else -> null
     }
 
-    suspend fun search(query: String, page: Int = 1): List<MediaItem> =
-        api.searchMulti(query, page).results
+    /** Шукає за кількома варіантами запиту (укр, рос, латиниця) і впорядковує за схожістю назви. */
+    suspend fun search(query: String, page: Int = 1): List<MediaItem> = coroutineScope {
+        val q = query.trim()
+        val variants = SearchText.variants(q)
+        val results = variants.map { v ->
+            async { runCatching { api.searchMulti(v, page).results }.getOrDefault(emptyList()) }
+        }.awaitAll()
+        // Якщо впали всі запити (наприклад, немає інтернету), показуємо помилку, а не порожній список.
+        if (results.all { it.isEmpty() }) api.searchMulti(q, page)
+        val seen = HashSet<String>()
+        val scored = ArrayList<Pair<Int, TmdbItem>>()
+        results.flatten()
             .filter { it.mediaType == "movie" || it.mediaType == "tv" }
-            .mapNotNull { it.toItem(null) }
+            .forEach { r ->
+                if (!seen.add("${r.mediaType}:${r.id}")) return@forEach
+                val sc = SearchText.score(q, r.title, r.name, r.originalTitle, r.originalName)
+                if (sc > 0) scored += sc to r
+            }
+        if (scored.isEmpty()) {
+            return@coroutineScope results.flatten()
+                .filter { it.mediaType == "movie" || it.mediaType == "tv" }
+                .distinctBy { "${it.mediaType}:${it.id}" }
+                .sortedByDescending { it.popularity }
+                .mapNotNull { it.toItem(null) }
+        }
+        scored
+            .sortedWith(compareByDescending<Pair<Int, TmdbItem>> { it.first }.thenByDescending { it.second.popularity })
+            .mapNotNull { it.second.toItem(null) }
+    }
 
     suspend fun details(type: MediaType, id: Int): MediaDetails {
         val d = if (type == MediaType.MOVIE) api.movieDetails(id) else api.tvDetails(id)
