@@ -13,7 +13,7 @@ import okhttp3.OkHttpClient
 import ua.play.tv.data.settings.SettingsStore
 
 @Serializable
-data class AddonEntry(val url: String, val name: String, val enabled: Boolean = true)
+data class AddonEntry(val url: String, val name: String, val enabled: Boolean = true, val rule: String? = null)
 
 /** Зберігає список аддонів у DataStore і тримає SourceRegistry в актуальному стані. */
 class AddonRepository(
@@ -30,7 +30,15 @@ class AddonRepository(
             store.addonsJson.collect { raw ->
                 val list = runCatching { json.decodeFromString<List<AddonEntry>>(raw) }.getOrDefault(emptyList())
                 _addons.value = list
-                SourceRegistry.setAddons(list.filter { it.enabled }.map { AddonSource(it.url, it.name, http) })
+                SourceRegistry.setAddons(
+                    list.filter { it.enabled }.mapNotNull { e ->
+                        if (e.rule != null) {
+                            runCatching { RuleSource(RuleSource.parse(e.rule), http) }.getOrNull()
+                        } else {
+                            AddonSource(e.url, e.name, http)
+                        }
+                    },
+                )
             }
         }
     }
@@ -41,6 +49,8 @@ class AddonRepository(
 
     /** Повертає null при успіху або текст помилки. */
     suspend fun add(input: String): String? {
+        val trimmed = input.trim()
+        if (trimmed.startsWith("{")) return addRule(trimmed)
         val base = try {
             AddonApi.normalize(input)
         } catch (e: Exception) {
@@ -50,10 +60,25 @@ class AddonRepository(
         val m = try {
             AddonApi.manifest(http, base)
         } catch (e: Exception) {
+            // Може, це посилання на файл із правилом парсера?
+            val asRule = runCatching { AddonApi.getText(http, input.trim()) }.getOrNull()
+            if (asRule != null && asRule.trimStart().startsWith("{") && asRule.contains("\"stream\"")) return addRule(asRule)
             return "Не вдалося завантажити manifest.json: ${e.message ?: "помилка мережі"}"
         }
         if (!m.hasStreams) return "Цей аддон не віддає потоки відео"
         save(_addons.value + AddonEntry(base, m.name))
+        return null
+    }
+
+    private suspend fun addRule(text: String): String? {
+        val def = try {
+            RuleSource.parse(text)
+        } catch (e: Exception) {
+            return "Помилка в правилі: ${e.message?.take(120)}"
+        }
+        val id = "rule:${def.name}"
+        if (_addons.value.any { it.url == id }) return "Парсер з такою назвою вже додано"
+        save(_addons.value + AddonEntry(id, def.name, rule = text))
         return null
     }
 

@@ -144,6 +144,13 @@ object AddonApi {
         }
     }
 
+    suspend fun getText(http: OkHttpClient, url: String): String = withContext(Dispatchers.IO) {
+        http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
+            check(resp.isSuccessful) { "Сервер відповів ${resp.code}" }
+            resp.body?.string().orEmpty()
+        }
+    }
+
     data class Manifest(val name: String, val hasStreams: Boolean)
 
     suspend fun manifest(http: OkHttpClient, base: String): Manifest {

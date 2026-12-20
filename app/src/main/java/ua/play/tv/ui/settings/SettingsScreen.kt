@@ -299,12 +299,12 @@ private fun AddAddonRow(adding: Boolean, result: String?, onAdd: (String) -> Uni
     var text by remember { mutableStateOf("") }
     LaunchedEffect(result) { if (result == "") text = "" }
     RowShell(
-        "Додати джерело (аддон)",
+        "Додати джерело",
         when {
             adding -> "Перевіряємо аддон…"
             result == "" -> "Додано"
             result != null -> result
-            else -> "Вставте посилання на manifest.json аддона"
+            else -> "Посилання на аддон Stremio (manifest.json), посилання на файл правила або сам JSON парсера"
         },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
