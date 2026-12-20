@@ -31,6 +31,7 @@ data class AppSettings(
 class SettingsStore(private val context: Context) {
 
     object Keys {
+        val ADDONS = stringPreferencesKey("addons_json")
         val TMDB_KEY = stringPreferencesKey("tmdb_key")
         val AUTO_NEXT = booleanPreferencesKey("auto_next")
         val REMEMBER_TRACKS = booleanPreferencesKey("remember_tracks")
@@ -61,6 +62,8 @@ class SettingsStore(private val context: Context) {
     }
 
     /** Ключ TMDB, який користувач ввів у налаштуваннях. */
+    val addonsJson: Flow<String> = context.dataStore.data.map { it[Keys.ADDONS] ?: "[]" }
+
     val tmdbKey: Flow<String> = context.dataStore.data.map { it[Keys.TMDB_KEY] ?: "" }
 
     suspend fun <T> set(key: Preferences.Key<T>, value: T) {

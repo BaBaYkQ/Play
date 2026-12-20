@@ -170,7 +170,7 @@ class TmdbRepository(private val api: TmdbApi) {
             cast = d.credits?.cast.orEmpty().take(15).map { CastMember(it.name, it.character.orEmpty(), it.profilePath) },
             director = director,
             similar = d.similar?.toItems(type).orEmpty(),
-            imdbId = d.imdbId,
+            imdbId = d.imdbId ?: d.externalIds?.imdbId,
         )
     }
 

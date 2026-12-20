@@ -16,6 +16,7 @@ class UaPlayApp : Application(), ImageLoaderFactory {
         super.onCreate()
         container = AppContainer(this)
         registerSources()
+        container.addons // запускає підписку на збережені аддони
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

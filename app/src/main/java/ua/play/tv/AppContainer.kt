@@ -17,6 +17,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import ua.play.tv.data.local.AppDatabase
 import ua.play.tv.data.local.LibraryRepository
 import ua.play.tv.data.settings.SettingsStore
+import ua.play.tv.data.source.AddonRepository
 import ua.play.tv.data.settings.TmdbKey
 import ua.play.tv.data.tmdb.TmdbApi
 import ua.play.tv.data.tmdb.TmdbRepository
@@ -67,6 +68,7 @@ class AppContainer(context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val library = LibraryRepository(database)
+    val addons: AddonRepository by lazy { AddonRepository(settings, okHttp, appScope) }
     val settings = SettingsStore(context).also { store ->
         // Підхоплюємо збережений ключ ще до першого запиту, далі стежимо за змінами.
         TmdbKey.apply(kotlinx.coroutines.runBlocking { store.tmdbKey.first() })

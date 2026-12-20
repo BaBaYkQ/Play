@@ -77,6 +77,7 @@ data class TmdbDetails(
     val seasons: List<TmdbSeason> = emptyList(),
     @SerialName("created_by") val createdBy: List<TmdbCreator> = emptyList(),
     @SerialName("imdb_id") val imdbId: String? = null,
+    @SerialName("external_ids") val externalIds: TmdbExternalIds? = null,
     val credits: TmdbCredits? = null,
     val similar: TmdbPage? = null,
     val popularity: Double = 0.0,
@@ -94,3 +95,6 @@ data class TmdbEpisode(
 
 @Serializable
 data class TmdbSeasonDetails(val episodes: List<TmdbEpisode> = emptyList())
+
+@Serializable
+data class TmdbExternalIds(@SerialName("imdb_id") val imdbId: String? = null)

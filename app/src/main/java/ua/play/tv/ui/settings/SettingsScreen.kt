@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,28 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import ua.play.tv.data.settings.SettingsStore.Keys
 
-class SettingsViewModel(private val store: SettingsStore) : ViewModel() {
+class SettingsViewModel(
+    private val store: SettingsStore,
+    private val addonRepo: ua.play.tv.data.source.AddonRepository,
+) : ViewModel() {
+    val addons: StateFlow<List<ua.play.tv.data.source.AddonEntry>> = addonRepo.addons
+
+    /** Результат останньої спроби додати аддон: null — ще не додавали, "" — успіх, інакше текст помилки. */
+    val addResult = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val adding = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    fun addAddon(url: String) {
+        if (url.isBlank() || adding.value) return
+        viewModelScope.launch {
+            adding.value = true
+            addResult.value = addonRepo.add(url) ?: ""
+            adding.value = false
+        }
+    }
+
+    fun removeAddon(url: String) { viewModelScope.launch { addonRepo.remove(url) } }
+    fun toggleAddon(url: String) { viewModelScope.launch { addonRepo.toggle(url) } }
+
     val settings: StateFlow<AppSettings> =
         store.flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
@@ -70,7 +92,7 @@ private enum class SettingsSection(val title: String) {
 
 @Composable
 fun SettingsScreen() {
-    val vm = containerViewModel<SettingsViewModel> { SettingsViewModel(it.settings) }
+    val vm = containerViewModel<SettingsViewModel> { SettingsViewModel(it.settings, it.addons) }
     val s by vm.settings.collectAsState()
     val form = LocalFormFactor.current
     var section by remember { mutableStateOf(SettingsSection.PLAYBACK) }
@@ -132,15 +154,25 @@ private fun SectionContent(section: SettingsSection, s: AppSettings, vm: Setting
             ToggleRow("Памʼятати вибір доріжок", "Озвучення і субтитри, які ви обрали востаннє", s.rememberTracks) { vm.set(Keys.REMEMBER_TRACKS, it) }
         }
         SettingsSection.SOURCES -> {
-            val sources = SourceRegistry.all()
-            KeyRow(
-                saved = s.tmdbKey,
-                onSave = { vm.set(Keys.TMDB_KEY, it.trim()) },
-            )
-            if (sources.isEmpty()) {
-                InfoRow("Джерела відео не підключені", "Додайте свій StreamSource у файлі Sources.kt, і він зʼявиться тут")
-            } else {
-                sources.forEach { InfoRow(it.name, "Підключено") }
+            val addons by vm.addons.collectAsState()
+            val adding by vm.adding.collectAsState()
+            val result by vm.addResult.collectAsState()
+            AddAddonRow(adding = adding, result = result, onAdd = vm::addAddon)
+            addons.forEach { a ->
+                RowShell(
+                    a.name,
+                    a.url,
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SmallButton(if (a.enabled) "Вимкнути" else "Увімкнути") { vm.toggleAddon(a.url) }
+                            SmallButton("Видалити") { vm.removeAddon(a.url) }
+                        }
+                    },
+                    onClick = null,
+                )
+            }
+            if (addons.isEmpty() && SourceRegistry.all().isEmpty()) {
+                InfoRow("Джерела відео не підключені", "Додайте посилання на аддон у форматі Stremio вище, і потоки зʼявляться на сторінці фільму")
             }
         }
         SettingsSection.ABOUT -> {
@@ -241,6 +273,59 @@ private fun KeyRow(saved: String, onSave: (String) -> Unit) {
                         .background(UaColors.Accent)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 )
+            }
+        },
+        onClick = null,
+    )
+}
+
+@Composable
+private fun SmallButton(text: String, onClick: () -> Unit) {
+    Text(
+        text,
+        color = UaColors.Accent,
+        fontSize = fs(13f),
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .uaClickable(RoundedCornerShape(10.dp), focusScale = 1.05f, onClick = onClick)
+            .background(UaColors.SurfaceHi)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+/** Додавання аддона за посиланням на manifest.json (або базовою адресою). */
+@Composable
+private fun AddAddonRow(adding: Boolean, result: String?, onAdd: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    LaunchedEffect(result) { if (result == "") text = "" }
+    RowShell(
+        "Додати джерело (аддон)",
+        when {
+            adding -> "Перевіряємо аддон…"
+            result == "" -> "Додано"
+            result != null -> result
+            else -> "Вставте посилання на manifest.json аддона"
+        },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.foundation.text.BasicTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = UaColors.Text, fontSize = fs(14f)),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(UaColors.Accent),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                    ),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onAdd(text) }),
+                    modifier = Modifier
+                        .width(sz(260f))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(UaColors.SurfaceHi)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+                SmallButton("Додати") { onAdd(text) }
             }
         },
         onClick = null,

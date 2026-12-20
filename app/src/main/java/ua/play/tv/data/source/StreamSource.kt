@@ -69,9 +69,17 @@ object SourceRegistry {
         sources.add(source)
     }
 
-    fun all(): List<StreamSource> = sources.toList()
+    /** Аддони за URL: список повністю замінюється при будь-якій зміні в налаштуваннях. */
+    @Volatile
+    private var addonSources: List<StreamSource> = emptyList()
 
-    val count: Int get() = sources.size
+    fun setAddons(list: List<StreamSource>) {
+        addonSources = list
+    }
+
+    fun all(): List<StreamSource> = sources.toList() + addonSources
+
+    val count: Int get() = all().size
 
     /** Опитує всі джерела паралельно, кожне має 15 секунд. Збій одного джерела не ламає решту. */
     suspend fun resolveAll(request: ResolveRequest): List<StreamOption> = coroutineScope {
