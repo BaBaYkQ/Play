@@ -133,9 +133,9 @@ private fun SectionContent(section: SettingsSection, s: AppSettings, vm: Setting
         }
         SettingsSection.SOURCES -> {
             val sources = SourceRegistry.all()
-            InfoRow(
-                "Каталог: TMDB",
-                if (BuildConfig.TMDB_API_KEY.isBlank()) "Ключ не задано. Додайте TMDB_API_KEY у local.properties" else "Ключ підключено",
+            KeyRow(
+                saved = s.tmdbKey,
+                onSave = { vm.set(Keys.TMDB_KEY, it.trim()) },
             )
             if (sources.isEmpty()) {
                 InfoRow("Джерела відео не підключені", "Додайте свій StreamSource у файлі Sources.kt, і він зʼявиться тут")
@@ -204,6 +204,47 @@ private fun ChoiceRow(title: String, hint: String, options: List<Pair<String, St
         val idx = options.indexOfFirst { it.first == value }
         onChange(options[(idx + 1).mod(options.size)].first)
     })
+}
+
+/** Поле для ключа TMDB (v3). Вводиться системною клавіатурою, зберігається на пристрої. */
+@Composable
+private fun KeyRow(saved: String, onSave: (String) -> Unit) {
+    var text by remember(saved) { mutableStateOf(saved) }
+    RowShell(
+        "Каталог: TMDB",
+        if (saved.isBlank()) "Вставте свій безкоштовний ключ API v3 з themoviedb.org/settings/api" else "Ключ збережено",
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.foundation.text.BasicTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = UaColors.Text, fontSize = fs(14f)),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(UaColors.Accent),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                    ),
+                    modifier = Modifier
+                        .width(sz(260f))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(UaColors.SurfaceHi)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+                Text(
+                    "Зберегти",
+                    color = UaColors.OnAccent,
+                    fontSize = fs(14f),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .uaClickable(RoundedCornerShape(10.dp), focusScale = 1.05f) { onSave(text) }
+                        .background(UaColors.Accent)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
+        },
+        onClick = null,
+    )
 }
 
 @Composable

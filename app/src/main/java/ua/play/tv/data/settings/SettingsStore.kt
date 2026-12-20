@@ -25,11 +25,13 @@ data class AppSettings(
     val lastAudioLang: String = "",
     /** "off" або код мови, наприклад "uk" */
     val lastSubLang: String = "off",
+    val tmdbKey: String = "",
 )
 
 class SettingsStore(private val context: Context) {
 
     object Keys {
+        val TMDB_KEY = stringPreferencesKey("tmdb_key")
         val AUTO_NEXT = booleanPreferencesKey("auto_next")
         val REMEMBER_TRACKS = booleanPreferencesKey("remember_tracks")
         val SKIP_INTRO = booleanPreferencesKey("skip_intro_button")
@@ -54,10 +56,26 @@ class SettingsStore(private val context: Context) {
             quality = p[Keys.QUALITY] ?: "auto",
             lastAudioLang = p[Keys.LAST_AUDIO] ?: "",
             lastSubLang = p[Keys.LAST_SUB] ?: "off",
+            tmdbKey = p[Keys.TMDB_KEY] ?: "",
         )
     }
+
+    /** Ключ TMDB, який користувач ввів у налаштуваннях. */
+    val tmdbKey: Flow<String> = context.dataStore.data.map { it[Keys.TMDB_KEY] ?: "" }
 
     suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         context.dataStore.edit { it[key] = value }
     }
+}
+
+/** Поточний ключ TMDB: введений у застосунку має пріоритет над вбудованим у збірку. */
+object TmdbKey {
+    @Volatile
+    var value: String = ua.play.tv.BuildConfig.TMDB_API_KEY
+
+    fun apply(userKey: String) {
+        value = userKey.trim().ifBlank { ua.play.tv.BuildConfig.TMDB_API_KEY }
+    }
+
+    val isSet: Boolean get() = value.isNotBlank()
 }

@@ -19,13 +19,13 @@ sealed interface UiState<out T> {
 
 fun errorText(e: Throwable): String {
     if (e is CancellationException) throw e
-    if (BuildConfig.TMDB_API_KEY.isBlank()) {
-        return "Не задано ключ TMDB. Додайте TMDB_API_KEY у local.properties і перезберіть застосунок."
+    if (!ua.play.tv.data.settings.TmdbKey.isSet) {
+        return "Потрібен ключ TMDB (безкоштовний). Налаштування → Джерела → вставте ключ, потім «Спробувати ще раз»."
     }
     return when (e) {
         is java.net.UnknownHostException, is java.net.SocketTimeoutException, is java.net.ConnectException ->
             "Немає зʼєднання з інтернетом."
-        is retrofit2.HttpException -> if (e.code() == 401) "TMDB відхилив ключ (401). Перевірте TMDB_API_KEY." else "Помилка сервера: ${e.code()}"
+        is retrofit2.HttpException -> if (e.code() == 401) "TMDB відхилив ключ (401). Перевірте ключ у Налаштування → Джерела." else "Помилка сервера: ${e.code()}"
         else -> e.message ?: "Щось пішло не так."
     }
 }

@@ -6,6 +6,8 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -15,6 +17,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import ua.play.tv.data.local.AppDatabase
 import ua.play.tv.data.local.LibraryRepository
 import ua.play.tv.data.settings.SettingsStore
+import ua.play.tv.data.settings.TmdbKey
 import ua.play.tv.data.tmdb.TmdbApi
 import ua.play.tv.data.tmdb.TmdbRepository
 
@@ -41,7 +44,7 @@ class AppContainer(context: Context) {
         .addInterceptor { chain ->
             val original = chain.request()
             val url = original.url.newBuilder()
-                .addQueryParameter("api_key", BuildConfig.TMDB_API_KEY)
+                .addQueryParameter("api_key", TmdbKey.value)
                 .addQueryParameter("language", "uk-UA")
                 .build()
             chain.proceed(original.newBuilder().url(url).build())
@@ -64,5 +67,9 @@ class AppContainer(context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val library = LibraryRepository(database)
-    val settings = SettingsStore(context)
+    val settings = SettingsStore(context).also { store ->
+        // Підхоплюємо збережений ключ ще до першого запиту, далі стежимо за змінами.
+        TmdbKey.apply(kotlinx.coroutines.runBlocking { store.tmdbKey.first() })
+        appScope.launch { store.tmdbKey.collect { TmdbKey.apply(it) } }
+    }
 }

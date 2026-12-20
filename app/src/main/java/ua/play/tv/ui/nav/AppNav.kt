@@ -122,9 +122,8 @@ fun UaPlayRoot() {
 
         val goTop: (String) -> Unit = { route ->
             nav.navigate(route) {
-                popUpTo(Routes.HOME) { saveState = true }
+                popUpTo(Routes.HOME)
                 launchSingleTop = true
-                restoreState = true
             }
         }
 

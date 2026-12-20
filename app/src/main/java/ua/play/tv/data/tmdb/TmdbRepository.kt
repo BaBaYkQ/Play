@@ -18,7 +18,7 @@ import ua.play.tv.domain.SortMode
 
 class TmdbRepository(private val api: TmdbApi) {
 
-    val isConfigured: Boolean get() = BuildConfig.TMDB_API_KEY.isNotBlank()
+    val isConfigured: Boolean get() = ua.play.tv.data.settings.TmdbKey.isSet
 
     /**
      * Каталог для головної та сторінок «Більше».
