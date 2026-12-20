@@ -173,8 +173,8 @@ fun CategoryScreen(
                 UaChip("Сортувати: ${sort.title}", selected = false) { vm.cycleSort() }
             }
         }
-        // На телефоні й планшеті розділи перемикаються чипами (бічного меню з усіма розділами немає).
-        if (!form.isTv) {
+        // Лише на телефоні: там у нижньому меню п'ять розділів. На планшеті й ТВ розділи є в бічному меню.
+        if (form == ua.play.tv.ui.theme.FormFactor.PHONE) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(Category.entries) { c -> UaChip(c.title, c == category) { onSwitchCategory(c) } }
