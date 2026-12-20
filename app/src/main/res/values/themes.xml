@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.UaPlay" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ua_bg</item>
+        <item name="android:statusBarColor">@color/ua_bg</item>
+        <item name="android:navigationBarColor">@color/ua_bg</item>
+        <item name="android:colorAccent">@color/ua_accent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

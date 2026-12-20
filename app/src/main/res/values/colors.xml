@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ua_bg">#0E141C</color>
+    <color name="ua_sidebar">#101821</color>
+    <color name="ua_accent">#22D3EE</color>
+    <color name="ua_blue">#0057B8</color>
+    <color name="ua_yellow">#FFDD00</color>
+</resources>
